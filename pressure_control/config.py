@@ -114,7 +114,7 @@ ADS_PRESSURE_CHANNEL = 0    # Channel A0: 4–20 mA pressure transducer
 ADS_TEMP_CHANNEL     = 1    # Channel A1: thermocouple amplifier (0-5V → 0-100°C)
 
 # Pressure transducer scaling (4–20 mA → 0–28 MPa via 250 Ω shunt = 1–5 V)
-PT_VOLT_MIN  = 1.0
+PT_VOLT_MIN  = 0.9
 PT_VOLT_MAX  = 5.0
 PT_PRESS_MIN = 0.0
 PT_PRESS_MAX = 28.0
