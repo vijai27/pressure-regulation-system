@@ -38,8 +38,17 @@ Operating conditions:
 
 Pending hardware (ordered/to order):
   - NEMA23 motor (23HS45-4204S, 3.0 N·m) — NEMA17 insufficient torque for valve
-  - DM542T stepper driver — required for NEMA23 (A4988 max 2A, NEMA23 needs 4.2A)
-  - 5mm × 6.35mm flexible jaw coupler — motor shaft to needle valve stem
+  - DM542 stepper driver — required for NEMA23 (A4988 max 2A, NEMA23 needs 4.2A)
+  - 10mm × 5mm flexible jaw coupler — NEMA23 shaft (10mm) to valve stem (5mm)
+
+  Motor/driver notes:
+  - NEMA23 shaft diameter: 10mm
+  - SS-1RS4 valve stem diameter: 5mm
+  - DM542 must be set to 4.2A output to achieve rated 3 N·m torque
+  - At low speed (valve turns), motor produces close to full 3 N·m — sufficient
+  - Dayton 33NT20 PSU (24VDC, 50W) is borderline at full torque load
+    → Fine for intermittent valve control (opens/closes in seconds)
+    → If motor stalls or PSU runs hot: upgrade to 24V 10A PSU (~$20)
 
 SSH into RPi:  ssh pi@35.3.135.0
 
