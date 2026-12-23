@@ -1,0 +1,201 @@
+================================================================================
+scCO2 PRESSURE REGULATION SYSTEM — PROJECT HANDOFF
+================================================================================
+Last updated: December 2026
+Contact: Vijai (vijaiv@umich.edu), University of Michigan
+
+================================================================================
+1. WHAT THIS PROJECT IS
+================================================================================
+
+An automated closed-loop pressure control system for a supercritical CO2 (scCO2)
+research vessel. A Raspberry Pi 4 runs a Python PID controller that:
+
+  1. Pressurizes a PARR 2302HC vessel (1L, 316SS) with CO2 to a target pressure
+  2. Holds pressure stable at the setpoint
+  3. Safely depressurizes when done
+
+Operating conditions:
+  - Gas: CO2 (Bone Dry, UN1013) — becomes supercritical above 31.1°C / 7.38 MPa
+  - Temperature: 60°C (held by INKBIRD controller)
+  - Max operating pressure: 28 MPa (vessel MAWP is 34.47 MPa)
+
+================================================================================
+2. HARDWARE SUMMARY
+================================================================================
+
+  Component                 Details
+  ---------                 -------
+  Vessel                    PARR 2302HC, 1L, 316SS, MAWP 5000 PSI (34.47 MPa)
+  Gas booster               HII 5G-TD-28/150-CO2, air-driven
+  Pressure transducer       Ashcroft 0-5000 PSI, 4-20mA, 2-wire loop-powered
+  Temperature controller    INKBIRD, setpoint 60°C
+  ADC                       ADS1115 16-bit I2C (reads pressure + temperature)
+  Stepper driver            A4988 (current setup) → upgrading to DM542T
+  Stepper motor             NEMA17 (current) → upgrading to NEMA23 23HS45-4204S
+  Controller                Raspberry Pi 4
+  PSU                       Dayton 33NT20, 24VDC 50W
+
+Pending hardware (ordered/to order):
+  - NEMA23 motor (23HS45-4204S, 3.0 N·m) — NEMA17 insufficient torque for valve
+  - DM542T stepper driver — required for NEMA23 (A4988 max 2A, NEMA23 needs 4.2A)
+  - 5mm × 6.35mm flexible jaw coupler — motor shaft to needle valve stem
+
+SSH into RPi:  ssh pi@35.3.135.0
+
+================================================================================
+3. FILE STRUCTURE — HOW TO NAVIGATE
+================================================================================
+
+pressure-regulation-system/
+│
+├── HANDOFF.txt              ← YOU ARE HERE — start here for orientation
+├── WIRING.txt               ← All hardware wiring connections (GPIO, ADS, PSU)
+├── CLAUDE.md                ← Full project brief with design decisions + context
+├── install_dependencies.py  ← Run once to install Python packages
+│
+├── pressure_control/        ← MAIN APPLICATION — all code lives here
+│   │
+│   ├── main.py              ← ENTRY POINT. Run this to start the system.
+│   │                           Change SIMULATION flag here (True=desktop, False=RPi)
+│   │
+│   ├── config.py            ← ALL TUNABLE CONSTANTS. Edit this for any tuning.
+│   │                           Key values: MAX_PRESSURE, PID gains, valve steps,
+│   │                           GPIO pin numbers, ADS channel assignments
+│   │
+│   ├── gui.py               ← Tkinter + Matplotlib live dashboard (plot + buttons)
+│   ├── logger.py            ← Saves CSV data logs to logs/ directory
+│   ├── cloud.py             ← ThingSpeak uploader (needs API key in config.py)
+│   │
+│   ├── hardware/
+│   │   ├── base.py          ← Abstract hardware interface — DO NOT EDIT
+│   │   ├── simulator.py     ← Desktop physics simulation (Windows/macOS)
+│   │   │                       Uses Peng-Robinson EOS, runs at 10 Hz
+│   │   └── rpi_hardware.py  ← Real RPi hardware driver (GPIO, ADS1115, stepper)
+│   │                           SIMULATION=False for real hardware deployment
+│   │
+│   └── control/
+│       ├── pid.py           ← PID controller (anti-windup, derivative on measurement)
+│       ├── ramp.py          ← Linear ramp setpoint generator (rate-limited)
+│       ├── state_machine.py ← System states: IDLE / PRESSURIZE / HOLD / DEPRESSURIZE
+│       ├── gain_scheduler.py← Adaptive PID gains — changes Kp/Ki/Kd vs pressure
+│       └── eos.py           ← Peng-Robinson EOS for CO2 physics (do not edit constants)
+│
+├── simulink/                ← MATLAB digital twin (not yet tested)
+│   ├── build_model.m        ← Creates Simscape Fluids model
+│   ├── run_simulation.m     ← Runs and plots simulation
+│   └── export_gains.m       ← Exports PID gains after tuning
+│
+├── scCO2_System_Presentation.pptx  ← Professor presentation deck (10 slides)
+├── scCO2_Schematic.png             ← P&ID schematic diagram
+├── make_ppt.js                     ← Regenerates PowerPoint (node make_ppt.js)
+└── make_schematic.py               ← Regenerates schematic (python make_schematic.py)
+
+================================================================================
+4. HOW TO RUN
+================================================================================
+
+--- Desktop Simulation (macOS/Windows — no hardware needed) ---
+
+  macOS:
+    brew install python-tk        # one time only
+    python3 install_dependencies.py
+    cd pressure_control
+    python3 main.py
+
+  Windows:
+    python install_dependencies.py
+    cd pressure_control
+    python main.py
+
+  SIMULATION = True is set in config.py by default.
+  GUI opens with live pressure/temperature plot and START/STOP buttons.
+
+--- Real Hardware (Raspberry Pi) ---
+
+  1. SSH in:  ssh pi@35.3.135.0
+  2. Set SIMULATION = False in pressure_control/config.py
+  3. cd pressure_control && python3 main.py
+
+================================================================================
+5. WHERE TO MAKE CHANGES
+================================================================================
+
+  What you want to change             Where to change it
+  --------------------                ------------------
+  Target pressure / ramp rate         config.py
+  PID gains (Kp, Ki, Kd)             config.py  (HOLD_KP, HOLD_KI, HOLD_KD)
+  GPIO pin assignments                config.py  (RPI_VALVE_STEP_PIN, etc.)
+  Valve steps per revolution          config.py  (VALVE_STEPS_PER_REV)
+  Max pressure safety limit           config.py  (OVERPRESSURE_LIMIT)
+  ThingSpeak API key                  config.py  (THINGSPEAK_API_KEY)
+  State machine logic                 control/state_machine.py
+  PID adaptive gains table            control/gain_scheduler.py
+  Simulation physics                  hardware/simulator.py
+  Real hardware GPIO/ADC code         hardware/rpi_hardware.py
+
+================================================================================
+6. CURRENT STATUS
+================================================================================
+
+DONE:
+  [x] Full Python control app — runs in simulation on Windows/macOS
+  [x] Peng-Robinson EOS for real CO2 physics
+  [x] Adaptive PID gain scheduler
+  [x] Desktop physics simulator (10 Hz, PR-EOS)
+  [x] Tkinter + Matplotlib GUI
+  [x] CSV data logger
+  [x] ThingSpeak cloud uploader (needs API key)
+  [x] rpi_hardware.py — ADS1115 I2C, A4988 stepper, GPIO all wired and tested
+  [x] Pressure transducer confirmed working (Ashcroft 4-20mA, ADS1115 A0)
+  [x] Stepper motor confirmed spinning (NEMA17 + A4988)
+
+BLOCKED:
+  [ ] NEMA17 insufficient torque for SS-1RS4 needle valve (valve is very stiff)
+      → Solution: order NEMA23 (23HS45-4204S) + DM542T driver
+      → Coupler: 5mm × 6.35mm flexible jaw coupler
+
+PENDING:
+  [ ] Install NEMA23 + DM542T, re-test valve actuation
+  [ ] Run main.py with SIMULATION=False for full closed-loop test
+  [ ] Calibrate VALVE_TOTAL_STEPS for actual needle valve turns
+  [ ] Re-tune HOLD PID gains (PR-EOS: 0.01°C flicker = 3.5-4.7 kPa at 20-28 MPa)
+  [ ] Valve Cv calibration (replace empirical SIM_K_FLOW with measured value)
+  [ ] Call HiP (814-838-2028) for plumbing fittings (see CLAUDE.md Parts section)
+  [ ] ThingSpeak account + API key
+
+================================================================================
+7. KEY DESIGN RULES (do not break these)
+================================================================================
+
+  1. hardware/base.py — never edit, it is the abstract interface
+  2. control/eos.py constants — PR-EOS values from published CO2 data, not tunable
+  3. Rate limiter in state_machine.py — WARNING-only is intentional (no bang-bang)
+  4. SIMULATION flag — only one line to change in main.py to switch hardware modes
+  5. PARR vessel ports are HF4 cone-and-thread (9/16-18 UNF) — NOT NPT
+     Do not attempt NPT fittings on the vessel — they will not seal at pressure
+
+================================================================================
+8. WIRING QUICK REFERENCE (see WIRING.txt for full details)
+================================================================================
+
+  Signal          GPIO (BCM)    RPi Pin
+  ------          ----------    -------
+  Stepper STEP    GPIO 17       Pin 11
+  Stepper DIR     GPIO 27       Pin 13
+  Stepper ENA     GPIO 22       Pin 15
+  I2C SDA         GPIO 2        Pin 3
+  I2C SCL         GPIO 3        Pin 5
+
+  Pressure transducer: RED→PSU 24V+, BLACK→ADS A0+250Ω shunt, WHITE=NC
+  PSU V− must be connected to RPi GND (shared ground — critical)
+
+================================================================================
+9. IMPORTANT CONTACTS
+================================================================================
+
+  HiP (High Pressure Equipment)    814-838-2028   Erie, PA
+  PARR Instrument                  309-762-7716   Moline, IL
+  Kinequip (HiP distributor)       716-874-8001   Buffalo, NY
+
+================================================================================
