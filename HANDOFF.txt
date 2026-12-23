@@ -44,8 +44,17 @@ Pending hardware (ordered/to order):
   Motor/driver notes:
   - NEMA23 shaft diameter: 10mm
   - SS-1RS4 valve stem diameter: 5mm
-  - DM542 must be set to 4.2A output to achieve rated 3 N·m torque
-  - At low speed (valve turns), motor produces close to full 3 N·m — sufficient
+  - DM542 current setting: set to 2.1A–2.5A peak (NOT 4.2A yet)
+    → At 4.2A a sudden load spike could trip the Dayton 50W/2.1A overload protection
+    → At 2.1A you still get ~1.5 N·m (210 oz·in) — plenty for low-speed valve control
+  - SW4 (half-current idle): set to OFF — cuts holding current 50% when motor is
+    stationary, keeps PSU cool
+  - Motor wire colors for DM542:
+      A+ → Black
+      A- → Green
+      B+ → Red
+      B- → Blue
+  - Use gentle acceleration in code — ramp speed gradually to avoid current spikes
   - Dayton 33NT20 PSU (24VDC, 50W) is borderline at full torque load
     → Fine for intermittent valve control (opens/closes in seconds)
     → If motor stalls or PSU runs hot: upgrade to 24V 10A PSU (~$20)
