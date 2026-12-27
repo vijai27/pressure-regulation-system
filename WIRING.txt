@@ -1,43 +1,52 @@
 ================================================================================
 scCO2 PRESSURE REGULATION SYSTEM — WIRING CONNECTIONS
 ================================================================================
+Last updated: December 2026
+Hardware: DM542 driver + NEMA23 (23HS45-4204S) — replaced A4988 + NEMA17
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-A4988 STEPPER DRIVER → Raspberry Pi
+DM542 STEPPER DRIVER → Raspberry Pi (Signal)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  A4988 Pin    →   RPi Pin         GPIO
-  ----------       --------        -----
-  DIR          →   Pin 13          GPIO 27
-  STEP         →   Pin 11          GPIO 17
-  ENA          →   Pin 15          GPIO 22
-  SLEEP        →   3.3V (short together with RESET)
-  RESET        →   3.3V (short together with SLEEP)
-  MS1          →   3.3V
-  MS2          →   3.3V
-  MS3          →   3.3V
-  VDD          →   3.3V (Pin 1 or 17)
-  GND          →   Pin 9 (GND)
+  RPi Pin         GPIO      Wire Color   Via      DM542 Pin
+  --------        -----     ----------   ---      ---------
+  Pin 11          GPIO 17   Purple       220Ω  →  PUL+   (STEP)
+  Pin 13          GPIO 27   Red          220Ω  →  DIR+   (DIR)
+  Pin 15          GPIO 22   Green        220Ω  →  ENA+   (ENABLE)
+  Pin 14 (GND)    —         Blue         direct→  PUL−, DIR−, ENA− (all black wires)
+
+  Note: 220Ω resistors in series on each + signal line protect RPi 3.3V GPIO pins.
+  No logic level converter needed — DM542 accepts 3.3V signals directly.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-A4988 STEPPER DRIVER → Power Supply (PSU 24V)
+DM542 STEPPER DRIVER → Power Supply (PSU 24V)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  A4988 Pin    →   PSU
-  ----------       ---
-  VMOT         →   PSU V+ (24V)
-  GND          →   PSU V−
+  PSU             Wire Color   DM542 Pin
+  ---             ----------   ---------
+  V+ (24V)        White     →  VCC+
+  V− (GND)        Gray      →  GND
+
+  Note: DM542 has no separate logic power pin — VCC+ powers everything internally.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-A4988 STEPPER DRIVER → NEMA17 Motor
+DM542 STEPPER DRIVER → NEMA23 Motor (23HS45-4204S)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  A4988 Pin    →   Motor Wire     Coil
-  ----------       ----------     ----
-  1A           →   Red            Coil 1
-  1B           →   Blue           Coil 1
-  2A           →   Green          Coil 2
-  2B           →   Black          Coil 2
+  DM542 Pin    →   Motor Wire     Coil
+  ---------        ----------     ----
+  A+           →   Black          Coil 1
+  A-           →   Green          Coil 1
+  B+           →   Blue           Coil 2
+  B-           →   Red            Coil 2
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DM542 DIP SWITCH SETTINGS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  SW1=OFF, SW2=OFF, SW3=ON   → 2.37A peak current (safe for 50W PSU)
+  SW4=OFF                    → Half-current idle ON (keeps PSU cool)
+  SW5=ON, SW6=OFF, SW7=ON, SW8=ON → 1600 steps/rev (1/8 microstep)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ADS1115 ADC → Raspberry Pi
